@@ -1,23 +1,40 @@
 # Orbo
 
-A tiny planet for your Spotify Car Thing that runs your Windows PC.
+A tiny planet for your Spotify Car Thing that runs your Windows PC. Its rings show the volume, song progress or a PC reading, every app playing sound is a moon, and you design the planet yourself.
 
-Orbo turns the Car Thing into a desk controller built around a 3D planet you design yourself. Its rings show the volume, song progress or a PC reading, and every app playing sound is a moon.
+> **Status (2026-12-31):** version 0.1.0. The Windows app, the planet editor and the 800 x 480 Car Thing screen work today, in a browser on your PC. **Orbo does not load onto a real Car Thing yet**, and nothing here has been confirmed on the hardware. See [Status and known gaps](#status-and-known-gaps).
 
-## Status
+## Guides
 
-Orbo is at version 0.1.0. The Windows app, the planet editor and the 800 x 480 Car Thing screen work today, in a browser on your PC. The editor page shows a Car Thing with a working dial, back button and four top buttons.
+| I want to... | Read |
+|---|---|
+| Know what Orbo must do, and what it won't | [docs/prd.md](docs/prd.md) |
+| Know why it's built this way | [docs/orbo-design.md](docs/orbo-design.md) |
+| See what gets built next | [docs/build-plan.md](docs/build-plan.md) |
+| Call the Orbo server from a script | [docs/calling-orbo.md](docs/calling-orbo.md) |
+| Find my way around the code, or add to it | [docs/repo-layout.md](docs/repo-layout.md) |
+| Make a change and open a PR | [docs/contributing.md](docs/contributing.md) |
 
-**Orbo does not load onto a real Car Thing yet.** This repo has no installer or USB connection for the device, and nothing here has been confirmed on the hardware.
+## How it works
 
-## Start it
+```mermaid
+sequenceDiagram
+    actor You
+    participant Screen as Car Thing screen (browser preview today)
+    participant Server as Orbo server (your PC)
+    participant Windows
+    You->>Screen: Turn the dial
+    Screen->>Server: New volume
+    Server->>Windows: Set it
+    loop every second
+        Screen->>Server: What's happening?
+        Server->>Windows: Volumes, song, PC readings
+        Server-->>Screen: Current values
+    end
+    Screen-->>You: Rings and moons move
+```
 
-You need Windows and [Python](https://www.python.org/downloads/) 3.11 or newer.
-
-1. Download this repo.
-2. Double-click `start.bat`. The first run takes a minute to set up.
-
-The editor and Car Thing preview open at http://127.0.0.1:4747. The device screen on its own is at http://127.0.0.1:4747/screen.
+The screen only shows and asks. The server on your PC does the work, and answers only that PC.
 
 ## What it does
 
@@ -39,24 +56,58 @@ The editor and Car Thing preview open at http://127.0.0.1:4747. The device scree
 | Back button | Esc | Back to volume |
 | Tap a tile | Click a tile | Switches to it. Tap it again to press |
 
+## Run it
+
+You need Windows and [Python](https://www.python.org/downloads/) 3.11 or newer. It takes about 5 minutes the first time.
+
+1. Download this repo.
+2. Double-click `start.bat`. The first run takes a minute to set up.
+
+The editor and Car Thing preview open at http://127.0.0.1:4747. The device screen on its own is at http://127.0.0.1:4747/screen.
+
+**With sample data**, on any computer with Python 3.11 or newer and nothing to install:
+
+```sh
+python -m orbo --demo
+```
+
 ## Safety
 
 Orbo only answers the PC it runs on. It can only open programs that you added to the launcher and that Windows lists in the Start menu. Shared planet codes hold looks, never programs.
 
 Settings are saved in `%APPDATA%\Orbo\config.json`. The page loads its lettering from Google Fonts.
 
-## Working on it
+## Repo layout
 
-Sample data, on any computer with Python 3.11 or newer: `python -m orbo --demo`
+| Folder | What's there |
+|---|---|
+| `orbo/` | Python server: Windows controls, settings, sample data |
+| `web/` | The Car Thing screen and the editor, drawn with [Three.js](https://threejs.org) (MIT) |
+| `tests/` | Server and settings tests |
+| `docs/` | One doc per job (see Guides) |
 
-Tests: `python -m unittest discover -s tests`
+Full tree and the recipes for adding things: [docs/repo-layout.md](docs/repo-layout.md).
 
-| File | Holds |
-| --- | --- |
-| `orbo/windows.py` | Everything that talks to Windows |
-| `orbo/server.py` | The local web server |
-| `orbo/config.py` | Saved settings |
-| `orbo/demo.py` | Sample data |
-| `web/index.html` | The Car Thing screen and the editor |
+## Tests and checks
 
-The planet is drawn with [Three.js](https://threejs.org), which is included under the MIT license.
+Every PR runs the tests on Linux and Windows in CI (`.github/workflows/checks.yml`), and `main` only accepts PRs that pass. The command to run them yourself is in [docs/contributing.md](docs/contributing.md#checks-before-every-pr).
+
+## Status and known gaps
+
+| Area | Browser preview | Real Car Thing |
+|---|---|---|
+| Volume, launcher, now playing, PC stats, clock | Built | Not yet |
+| Planet editor | Built; stays on the PC | n/a |
+| Dial, back button and top buttons | On-screen controls and keyboard | Not yet (M1-02) |
+| Touch | Tiles and planet | Not yet (M1-01) |
+| Getting Orbo onto the device | n/a | Not yet (M1-01, M1-05) |
+
+Known gaps (2026-12-31): the app still says "spare monitor" and "runs your desk" in a few places (M0-03), and CI doesn't check format, lint or types yet (M0-02).
+
+## Contributing
+
+Branch from `main`, one ticket per PR, Conventional Commits, and docs change in the same PR as the behaviour. Full rules: [docs/contributing.md](docs/contributing.md).
+
+## License
+
+[MIT](LICENSE)
