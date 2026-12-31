@@ -1,0 +1,47 @@
+# Runs every check from docs/contributing.md on each PR into main and each push to main.
+# Both jobs are required checks on main (branch protection), so nothing merges red.
+name: checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Read-only: these jobs only check code; they never write to the repo.
+permissions:
+  contents: read
+
+# A newer push to the same PR makes older runs pointless.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The oldest supported Python, with nothing installed: the demo and tests must run anywhere.
+  tests-linux:
+    name: tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Tests
+        run: python -m unittest discover -s tests
+
+  # On Windows because that's where Orbo runs.
+  tests-windows:
+    name: tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -r requirements.txt
+      - name: Windows code imports
+        run: python -c "import orbo.windows, winrt.windows.media.control"
+      - name: Tests
+        run: python -m unittest discover -s tests
