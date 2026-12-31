@@ -2,7 +2,7 @@
 
 How the screen and editor talk to the PC, and how to do the same from a script.
 
-> **Status (2026-12-31):** describes version 0.1.0.
+> **Status (2026-12-31):** describes the Python version, 0.1.0, only. The Rust app has no server. This page goes away with the Python version (M1-05).
 
 ## Address and checks
 

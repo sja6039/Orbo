@@ -2,96 +2,107 @@
 
 Why Orbo is built the way it is. For what it must do, see the [PRD](prd.md); for the order of work, the [build plan](build-plan.md).
 
-> **Status (2026-12-31):** describes version 0.1.0. The connection to a real Car Thing isn't designed yet (M1-01).
+> **Status (2026-12-31):** describes the Rust version, 0.2.0. The connection to a real Car Thing isn't designed yet (M2-01). The Python version is still in the repo until M1-05.
 
 ## Core idea
 
-The PC does the work and the screen only shows it. A small Python server reads and controls Windows. One web page draws the planet and turns dial, button and touch input into requests. The same page is the device screen (`/screen`) and the editor (`/`), so the preview can't drift from the real thing.
+One screen, drawn by one piece of code, wherever it runs. `orbo-core` decides what every control does, and `orbo-screen` draws the 800 x 480 result. The PC app puts that screen inside a picture of a Car Thing. The device app will put the same screen on the real one, so the preview can't drift from the device.
 
-## Request flow
+## How it fits together
 
 ```mermaid
-sequenceDiagram
-    participant Page as web/index.html
-    participant Server as orbo/server.py
-    participant Backend as windows.py or demo.py
-    loop every second
-        Page->>Server: GET /api/state
-        Server->>Backend: volumes, media, PC readings
-        Backend-->>Server: current values
-        Server-->>Page: state + settings revision
+flowchart LR
+    Dial["Dial, buttons, touch"] --> Controls
+    subgraph core [orbo-core]
+        Controls["Controls: new state + commands"]
+        Settings
+        Surface["Planet surface"]
     end
-    Page->>Server: POST /api/volume, mute, play or launch
-    Server->>Server: check Host, X-Orbo header and values
-    Server->>Backend: do it
+    subgraph app [orbo-app]
+        Link["Link: worker threads"]
+        Editor
+        Windows["windows.rs or the demo"]
+    end
+    Controls --> Screen["orbo-screen: planet, text, tiles"]
+    Surface --> Screen
+    Editor --> Settings --> Screen
+    Controls -- commands --> Link --> Windows
+    Windows -- readings every second --> Link --> Controls
 ```
 
-When the settings revision goes up, the page fetches the settings again. That is how an edit in the editor reaches an open `/screen`.
+Drawing never waits for Windows. Volume and mute run on one worker thread, and listing and opening programs on another. The current song and PC readings are watched on their own threads.
 
 ## Tech stack
 
 | Area | Choice |
 |---|---|
-| Language | Python 3.11 or newer |
-| HTTP | Python's built-in `http.server` |
-| Volume | `pycaw` |
-| Current song | Windows media sessions through `winrt` |
-| PC readings | `psutil`, plus `nvidia-smi` when it's installed |
+| Language | Rust (2024 edition) |
+| Window, editor and text | `eframe` / `egui` with OpenGL |
+| Planet | Our own OpenGL shader, with `glam` for the maths |
+| Windows volume and current song | Microsoft's `windows` crate |
+| CPU and memory | `sysinfo` |
+| Graphics card | `nvidia-smi`, when it's installed |
 | Programs | PowerShell's `Get-StartApps`, opened through `explorer.exe` |
-| Screen and editor | One HTML file, no build step |
-| Planet | Three.js r128, kept in the repo |
-| Tests | Python's built-in `unittest` |
-| Setup | `start.bat` with a virtual environment |
+| Settings | JSON with `serde_json`, saved through `tempfile` |
+| Clock | `chrono` |
+| Lettering | Inter Tight, Jost and IBM Plex Mono, built into the app (SIL Open Font License) |
+| Checks | `cargo fmt`, `cargo clippy`, `cargo test` |
 
 Every library beyond these needs a dated Decision below.
 
 ## Decisions
 
-The first six were already in the code of version 0.1.0 and were written down on 2026-12-31. Their reasons come from the code and its comments, so Sam should correct any that are wrong.
+### Decision: everything in Rust (2026-12-31)
 
-### Decision: the server answers this PC only (recorded 2026-12-31)
+Sam asked for all of Orbo in Rust: the PC app, the editor and the Car Thing screen. The Car Thing has little memory and a weak graphics chip, so a native app should suit it better than a page in a browser. On the PC, Orbo becomes one file with nothing else to install.
 
-It listens on `127.0.0.1`, refuses any other `Host` name, and needs an `X-Orbo` header on every change. Without the last two, a web page open in the same browser could try to change the volume or open programs.
+- Trade-off: a full rewrite, and a native app needs custom software on the device.
+- Set aside: Rust on the PC with the web page kept for the screen (less work, but the browser stays); WebAssembly (still limited by the device's browser).
+- To undo: version 0.1.0 is in Git history.
 
-- Trade-off: a Car Thing can't reach it over the network, so it needs another way in (M1-01).
+### Decision: the window replaces the web server (2026-12-31)
+
+The old version served a page on `127.0.0.1`, so it had to guard against other web pages. The app calls its own code directly, so there is no port to guard.
+
+- Trade-off: the screen can't be opened in a browser any more, and scripts can't call Orbo. The device link (M2-03) will be designed for the device alone.
+
+### Decision: the planet is one shader (2026-12-31)
+
+For each pixel, the shader works out whether it sees the planet, a moon, the rings or the sky. The old version drew 22,000 ring particles and several meshes with Three.js. One pass has no meshes to load, and OpenGL ES 3, which small devices use, can run it.
+
+- Trade-off: the cost grows with the number of pixels. M2-02 measures it on the device.
+- The surface maths matches 0.1.0, and a test checks it against values from the old code. Light, ring dust and stars are close but not identical.
+
+### Decision: controls return a new state and a list of commands (2026-12-31)
+
+`Controls::step` takes an input and the time, and returns what changed and what to tell the PC. It touches nothing else, so every rule about the dial is tested without a window.
 
 ### Decision: programs are IDs from the Start menu, never commands (recorded 2026-12-31)
 
-The launcher stores the ID Windows gives each program. Before opening one, the server checks that it's in the launcher and that Windows still lists it.
+The launcher stores the ID Windows gives each program. Before opening one, Orbo checks that it's in the launcher and that Windows still lists it.
 
 - Trade-off: programs without a Start menu entry can't be added.
 
-### Decision: one thread does all the audio work (recorded 2026-12-31)
+### Decision: one thread does all the volume work (recorded 2026-12-31)
 
-Windows audio objects belong to the thread that made them, so every volume call goes through a single worker.
+It keeps a slow sound device from freezing the screen, and a fast dial only sends its last level.
 
-### Decision: a demo backend with the same methods (recorded 2026-12-31)
+### Decision: settings keep the 0.1.0 file (2026-12-31)
 
-`--demo` swaps Windows for sample data, so the screen can be worked on and tested on any computer.
+Same place, same JSON, so planets and launchers carry over. Unknown or damaged values become defaults. Saves go to a temporary file first, and an unreadable file is renamed to `config.broken.json`. A lock file stops two copies from overwriting each other.
 
-- Trade-off: tests don't cover `windows.py`. CI only checks that it imports.
+### Decision: the demo saves nothing (2026-12-31)
 
-### Decision: settings are one JSON file, cleaned on every read and write (recorded 2026-12-31)
-
-Unknown keys and wrong types are dropped. Saves go to a temporary file first, so a crash can't leave half a file. An unreadable file is renamed to `config.broken.json`, not overwritten.
-
-### Decision: one web page with no build step (recorded 2026-12-31)
-
-The screen, editor and styles are all in `web/index.html`, and Three.js sits beside it. Running Orbo needs only Python.
-
-- Trade-off: the file is dense and has no tests of its own.
+`--demo` starts from defaults and forgets everything when it closes, so trying things can't change real settings. In 0.1.0 it shared the real file.
 
 ### Decision: the same repo rules as KIT-1 (2026-12-31)
 
 Sam asked for Orbo to follow KIT-1: the same docs, PR template, commit style, license and branch protection, so both repos work the same way.
 
-- Different for now: checks are the tests only. `ruff` and strict `pyright` need changes across the existing code, so they get their own PR (M0-02).
-
 ## Gotchas
 
-- **The real dial has nothing listening for it yet.** The page handles arrow keys anywhere, but it handles scrolling only over the on-screen dial, which `/screen` hides. If the device's dial sends scroll events, nothing will happen until M1-02.
-- **The page needs a fairly new browser.** It uses `Object.hasOwn`, which arrived in Chrome 93. Check the device's browser in M1-01.
-- **Fonts come from Google Fonts.** Without internet the page falls back to standard fonts.
+- **Letters the bundled fonts lack:** they cover Latin text only. On Windows, Orbo also loads Segoe UI and Windows' Japanese, Korean and Chinese fonts, so song titles in those languages show. On other systems some letters show as boxes.
+- **Set text colors per widget:** egui's `override_text_color` also recolors selected buttons, which made their text black on black.
 
 ## Open items
 

@@ -1,6 +1,6 @@
 # Orbo: agent instructions
 
-Orbo is a 3D planet interface for the Spotify Car Thing that controls a Windows PC: a Python server on the PC and one web page that is both the device screen and the editor.
+Orbo is a 3D planet interface for the Spotify Car Thing that controls a Windows PC: one Rust workspace with shared logic, the 800 x 480 screen, and a Windows app that previews the device and edits the planet. The Python version in `orbo/` and `web/` stays only until the Rust app is confirmed on Windows (M1-05).
 
 ## Read these first, in order
 
@@ -8,7 +8,7 @@ Orbo is a 3D planet interface for the Spotify Car Thing that controls a Windows 
 2. [docs/orbo-design.md](docs/orbo-design.md): the stack and the dated decisions
 3. [docs/build-plan.md](docs/build-plan.md): tickets, in order
 4. [docs/contributing.md](docs/contributing.md): workflow, code conventions, checks
-5. [docs/repo-layout.md](docs/repo-layout.md) and [docs/calling-orbo.md](docs/calling-orbo.md) when touching those areas
+5. [docs/repo-layout.md](docs/repo-layout.md) when adding or moving code
 
 When docs disagree, the newest dated Decision in the design doc wins, then the PRD, then the build plan.
 
@@ -20,10 +20,11 @@ When docs disagree, the newest dated Decision in the design doc wins, then the P
 
 ## Non-negotiable rules
 
-1. **The Car Thing is the target.** The browser page is a preview of it. Never describe Orbo as a spare monitor dashboard.
+1. **The Car Thing is the target.** The window on the PC is a preview of it. Never describe Orbo as a spare monitor dashboard.
 2. **Never claim something works on the device until it has been tried on one.** Say what was tested and where.
-3. **The server listens on `127.0.0.1` only** and keeps its `Host` and `X-Orbo` checks.
+3. **Everything is Rust.** No new Python, JavaScript or web pages. Don't add features to the Python version.
 4. **Orbo opens only programs that are in the launcher and that Windows lists in the Start menu.** Programs are stored by ID, never as a command.
 5. **Shared planet codes hold looks only**, never programs, buttons or names.
-6. **Tests use the demo backend.** They never change the volume, open programs or touch the real settings file.
-7. **Secrets and personal settings stay out of Git**, including anyone's `config.json`.
+6. **Tests use the demo PC.** They never change the volume, open programs or touch the real settings file.
+7. **Orbo opens no network ports** until M2-01 decides how the device connects.
+8. **Secrets and personal settings stay out of Git**, including anyone's `config.json`.
