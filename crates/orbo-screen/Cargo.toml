@@ -1,0 +1,15 @@
+[package]
+name = "orbo-screen"
+description = "Draws the 800 x 480 Car Thing screen."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+orbo-core.workspace = true
+eframe.workspace = true
+glam.workspace = true
+
+[lints]
+workspace = true
