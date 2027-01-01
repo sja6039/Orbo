@@ -2,6 +2,7 @@
 //! Orbo for the PC: the Car Thing preview, the planet editor and the PC controls.
 
 mod app;
+mod car_thing;
 mod device;
 mod editor;
 mod link;
@@ -12,11 +13,13 @@ use std::fs::File;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use chrono::{Local, Timelike as _};
 use eframe::egui::{ViewportBuilder, vec2};
 use orbo_core::demo::{Demo, programs};
 use orbo_core::settings::default_path;
+use orbo_core::wire::WallClock;
 
-use crate::link::{Launcher, Link};
+use crate::link::{Device, Launcher, Link};
 
 const USAGE: &str = "Orbo runs your Windows PC from a Spotify Car Thing.\n\n\
     orbo          start Orbo\n\
@@ -29,19 +32,31 @@ fn tell(message: &str) {
     eprintln!("{message}");
 }
 
+fn wall_clock() -> WallClock {
+    let now = Local::now();
+    WallClock {
+        hour: now.hour(),
+        minute: now.minute(),
+        short_date: now.format("%a, %b %-d").to_string(),
+        long_date: now.format("%a, %B %-d").to_string(),
+    }
+}
+
 fn demo_link(wake: impl Fn() + Clone + Send + 'static) -> Link {
     let clock = || {
         let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
         since.map_or(0.0, |d| d.as_secs_f64())
     };
     let launcher = Launcher { list: || Ok(programs()), open: |_| Ok(()) };
-    Link::start(move || Demo::new(clock), launcher, wake)
+    let device = Device { find: car_thing::on_this_computer, clock: wall_clock };
+    Link::start(move || Demo::new(clock), launcher, device, wake)
 }
 
 #[cfg(windows)]
 fn real_link(wake: impl Fn() + Clone + Send + 'static) -> Link {
     let launcher = Launcher { list: windows::list_programs, open: windows::open_program };
-    Link::start(windows::Windows::new, launcher, wake)
+    let device = Device { find: car_thing::on_usb, clock: wall_clock };
+    Link::start(windows::Windows::new, launcher, device, wake)
 }
 
 #[cfg(not(windows))]

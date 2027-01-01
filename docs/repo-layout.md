@@ -20,6 +20,7 @@ orbo/
       surface.rs            # paints the planet's surface into textures
       backend.rs            # what Orbo needs from a PC, and the launch check
       demo.rs               # a PC with sample data
+      wire.rs               # what the PC and the Car Thing say to each other
     orbo-screen/            # the 800 x 480 screen
       src/lib.rs            # motion, touch, and one frame from start to finish
       src/planet.rs         # OpenGL setup and moon positions
@@ -27,12 +28,16 @@ orbo/
       src/hud.rs            # text and tiles
       src/text.rs           # lettering
       fonts/                # bundled fonts and their licenses
+    orbo-device/src/        # the Car Thing app
+      app.rs                # the window, dial and buttons
+      pc.rs                 # waits for the PC and sends it commands
     orbo-app/src/           # the Windows app
       main.rs               # options and startup
       app.rs                # the window, saving and undo
       device.rs             # the picture of a Car Thing with a working dial
       editor.rs             # the panel on the right
       link.rs               # worker threads between the screen and the PC
+      car_thing.rs          # finds the Car Thing and talks to it
       windows.rs            # everything that talks to Windows
   docs/                     # one doc per job (see README Guides)
   .github/

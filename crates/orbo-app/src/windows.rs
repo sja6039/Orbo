@@ -251,8 +251,8 @@ fn watch_readings(readings: &Shared<Vec<Reading>>) {
         std::thread::sleep(Duration::from_secs(2));
         system.refresh_cpu_usage();
         system.refresh_memory();
-        let reading = |name, percent: u8, unit, is_temperature| Reading {
-            name,
+        let reading = |name: &str, percent: u8, unit, is_temperature| Reading {
+            name: name.to_owned(),
             text: format!("{percent}{unit}"),
             percent,
             is_temperature,

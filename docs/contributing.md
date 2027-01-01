@@ -10,7 +10,7 @@ How a change gets from an idea to `main`. The same rules apply to people and to 
 2. Branch from `main`: `feature/<desc>`, `fix/<desc>`, `chore/<desc>` or `docs/<desc>`.
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`), one logical change per commit. The body says why.
 4. Run the checks below.
-5. Open a PR into `main` titled with the ticket ID (`M2-02: Read the real dial`), using the PR template. Work without a ticket uses the commit type instead (`docs: ...`).
+5. Open a PR into `main` titled with the ticket ID (`M2-02: Build the Linux image`), using the PR template. Work without a ticket uses the commit type instead (`docs: ...`).
 6. Sam reviews and merges. Nobody pushes to `main` directly.
 
 ## Code conventions

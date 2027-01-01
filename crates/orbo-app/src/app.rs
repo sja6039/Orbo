@@ -2,7 +2,6 @@
 
 use std::path::PathBuf;
 
-use chrono::{Local, Timelike as _};
 use eframe::egui::{
     self, CentralPanel, Color32, CornerRadius, Frame, Key, Margin, Panel, RichText, ScrollArea, Stroke,
     Theme, Ui, Visuals, vec2,
@@ -11,11 +10,12 @@ use eframe::glow;
 use orbo_core::controls::{Controls, Input};
 use orbo_core::look::Look;
 use orbo_core::settings::{self, Settings};
-use orbo_screen::{Screen, WallClock};
+use orbo_screen::Screen;
 
 use crate::device::{self, Layout};
 use crate::editor::{Edit, Editor};
 use crate::link::Link;
+use crate::wall_clock;
 
 const INK: Color32 = Color32::from_rgb(0x16, 0x16, 0x16);
 const DESK: Color32 = Color32::from_rgb(0xdf, 0xde, 0xdb);
@@ -36,16 +36,6 @@ pub struct App {
     path: Option<PathBuf>,
     file_problem: Option<String>,
     message: Option<(String, f64)>,
-}
-
-fn wall_clock() -> WallClock {
-    let now = Local::now();
-    WallClock {
-        hour: now.hour(),
-        minute: now.minute(),
-        short_date: now.format("%a, %b %-d").to_string(),
-        long_date: now.format("%a, %B %-d").to_string(),
-    }
 }
 
 fn style(ctx: &egui::Context) {
@@ -84,6 +74,7 @@ impl App {
         style(&cc.egui_ctx);
         let gl = cc.gl.as_ref().ok_or("Orbo needs OpenGL 3.3. Update your graphics driver.")?;
         let (settings, file_problem) = path.as_deref().map_or_else(Default::default, settings::load);
+        link.share(&settings);
         Ok(Self {
             screen: Screen::new(gl)?,
             controls: Controls::new(cc.egui_ctx.input(|i| i.time)).with_settings(&settings),
@@ -137,6 +128,7 @@ impl App {
             Some(format!("Your changes are not saved. Orbo could not write {}: {problem}", path.display()))
         });
         self.saved = self.settings.clone();
+        self.link.share(&self.saved);
     }
 
     fn undo(&mut self) {
@@ -183,6 +175,8 @@ impl App {
         let notice = self.notice(now);
         let about = if self.path.is_none() {
             "Demo: these are sample readings. Nothing on this PC changes and nothing is saved."
+        } else if self.link.news().car_thing {
+            "Your Car Thing is connected. This preview controls the same PC."
         } else {
             "A preview of your Car Thing. Everything here already controls this PC."
         };
@@ -200,8 +194,14 @@ impl App {
         let look = &self.settings.look;
         let pressed =
             device::controls(ui, &layout, look.buttons, self.controls.steps_turned, look.planet.rings);
-        let touched =
-            self.screen.show(ui, layout.screen, &self.controls, &self.settings, &wall_clock(), still_editing);
+        let touched = self.screen.show(
+            ui,
+            layout.screen,
+            &self.controls,
+            &self.settings,
+            Some(&wall_clock()),
+            still_editing,
+        );
         for input in pressed.into_iter().chain(touched) {
             self.act(input, now);
         }

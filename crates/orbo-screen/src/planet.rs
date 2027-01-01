@@ -64,10 +64,12 @@ pub struct PlanetPainter {
 
 impl PlanetPainter {
     pub fn new(gl: &glow::Context) -> Result<Self, String> {
-        let header = if gl.version().is_embedded {
-            "#version 300 es\nprecision highp float;\nprecision highp int;\n"
-        } else {
-            "#version 330 core\n"
+        let version = gl.version();
+        let header = match (version.is_embedded, (version.major, version.minor)) {
+            (true, _) => "#version 300 es\nprecision highp float;\nprecision highp int;\n",
+            (false, v) if v >= (3, 3) => "#version 330 core\n",
+            // The open driver for the Car Thing's Mali chip stops at OpenGL 3.1.
+            (false, _) => "#version 140\n",
         };
         unsafe {
             let program = gl.create_program()?;

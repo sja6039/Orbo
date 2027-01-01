@@ -26,5 +26,5 @@ When docs disagree, the newest dated Decision in the design doc wins, then the P
 4. **Orbo opens only programs that are in the launcher and that Windows lists in the Start menu.** Programs are stored by ID, never as a command.
 5. **Shared planet codes hold looks only**, never programs, buttons or names.
 6. **Tests use the demo PC.** They never change the volume, open programs or touch the real settings file.
-7. **Orbo opens no network ports** until M2-01 decides how the device connects.
+7. **The PC opens no network ports.** It connects to the Car Thing, and only on the USB network `10.42.1.x`. What they say is defined in `crates/orbo-core/src/wire.rs`.
 8. **Secrets and personal settings stay out of Git**, including anyone's `config.json`.
