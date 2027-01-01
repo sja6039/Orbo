@@ -1,0 +1,14 @@
+[package]
+name = "orbo-core"
+description = "Orbo's settings, controls and planet maths. No windows, graphics or Windows calls."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

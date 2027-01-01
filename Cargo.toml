@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["crates/orbo-core", "crates/orbo-screen", "crates/orbo-app"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/sja6039/Orbo"
+
+[workspace.dependencies]
+orbo-core = { path = "crates/orbo-core" }
+orbo-screen = { path = "crates/orbo-screen" }
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+serde_json = "1.0.158"
+glam = "0.34.4"
+tempfile = "3.27.0"
+
+[workspace.lints.rust]
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+
+# Painting the planet is too slow to work with unoptimized.
+[profile.dev.package.orbo-core]
+opt-level = 3
+
+[profile.release]
+lto = true
+codegen-units = 1

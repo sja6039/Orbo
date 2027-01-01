@@ -2,7 +2,7 @@
 
 What Orbo must do, what it won't, and the rules for building it without stopping to ask at every step.
 
-> **Status (2026-12-31):** first draft, written from version 0.1.0 of the code. **Waiting for Sam's approval; merging the PR that adds this file approves it.** F-1 to F-6 describe what the code does in the browser preview. F-7 isn't built. Day-to-day status lives in the [README](../README.md#status-and-known-gaps).
+> **Status (2026-12-31):** agreed with Sam. **Everything is Rust from version 0.2.0**, at Sam's request. F-1 to F-6 are built and work in the demo; the Windows controls still need trying on a real PC (M1-04). F-7 isn't built. Day-to-day status lives in the [README](../README.md#status-and-known-gaps).
 
 ## Goal
 
@@ -16,7 +16,7 @@ One person with one Windows PC and one Car Thing beside it. There are no account
 
 These are out of scope. Don't build them unless this doc changes.
 
-- A general dashboard for spare monitors. The browser page exists to preview the Car Thing screen and edit the planet.
+- A general dashboard for spare monitors. The window on the PC exists to preview the Car Thing screen and edit the planet.
 - Phone and tablet versions
 - Access from other computers on the network or the internet
 - Running commands, scripts or files that aren't in the Start menu
@@ -24,10 +24,10 @@ These are out of scope. Don't build them unless this doc changes.
 
 ## Interface
 
-- **The screen is 800 x 480**, drawn at that size and scaled to fit in the browser.
+- **The screen is 800 x 480**, drawn at that size and scaled to fit the window.
 - **The controls are a dial that turns and presses, a back button, four top buttons and touch.** Everything must be reachable with them.
 - **Rings** show the current level, and **moons** are the apps playing sound.
-- **The editor** is a page on the PC. Nothing is edited on the device screen.
+- **The editor** sits beside the preview in the PC app. Nothing is edited on the device screen.
 
 ## Features
 
@@ -70,7 +70,7 @@ Each feature has an ID that tickets in the [build plan](build-plan.md) refer to.
 
 ### F-7 Runs on a real Car Thing *(not built)*
 
-- The screen fills the Car Thing's display with no browser controls showing.
+- A native Rust app fills the Car Thing's display, using the same screen code as the preview.
 - The dial, dial press, back button, four top buttons and touch all do what the [README](../README.md#controls) says.
 - Orbo returns by itself after the device or the PC restarts.
 - A how-to takes someone from a stock Car Thing to a working Orbo, with a time estimate and how to undo it.
@@ -79,10 +79,11 @@ Each feature has an ID that tickets in the [build plan](build-plan.md) refer to.
 
 | Area | Constraint |
 |---|---|
-| PC | Windows, Python 3.11 or newer |
+| Language | Rust for the PC app, the editor and the device app |
+| PC | Windows with OpenGL 3.3 or newer. Nothing else to install |
 | Device | Spotify Car Thing |
-| Network | The server listens on `127.0.0.1` only |
-| Privacy | Settings stay on the PC. The page loads its lettering from Google Fonts; nothing else leaves the PC |
+| Network | Orbo opens no network ports and needs no internet |
+| Privacy | Settings stay on the PC, and nothing leaves it |
 
 ## Working on this without asking
 
@@ -99,7 +100,7 @@ Each feature has an ID that tickets in the [build plan](build-plan.md) refer to.
 - Anything that costs money
 - Changing this PRD: goals, non-goals, features or acceptance criteria
 - Flashing or changing the software on a Car Thing
-- Letting anything other than the PC itself reach the server
+- Letting anything other than the PC and its own Car Thing control Orbo
 - Changing repo settings, visibility or the license
 
 ### Stop and ask when
@@ -119,7 +120,7 @@ When docs disagree: the newest dated **Decision** in [orbo-design.md](orbo-desig
 - The ticket's acceptance criteria hold.
 - All checks pass locally and in CI (see [contributing](contributing.md#checks-before-every-pr)).
 - Tests for new behaviour sit with the code, and pass without Windows or network access.
-- Docs changed in the same PR: README status table, [calling-orbo.md](calling-orbo.md) for any API change, and a dated Decision for any significant choice.
+- Docs changed in the same PR: README status table, and a dated Decision for any significant choice.
 - The PR body follows the template (Summary, Docs, For review, Test plan).
 - No secrets or personal settings in the diff.
 
@@ -129,6 +130,6 @@ Build with the default; Sam can change it later.
 
 | Question | Default |
 |---|---|
-| How does the Car Thing reach the server? | Over USB, so the server stays on `127.0.0.1`. M1-01 finds out how |
-| Which software runs on the device? | None chosen. M1-01 compares the options and Sam picks before anything is flashed |
-| Does the device need its lettering offline? | Assume yes; M1-03 bundles the fonts |
+| How does the Car Thing reach the PC? | Over USB. M2-01 finds out how |
+| Which software runs on the device? | None chosen. M2-01 compares the options and Sam picks before anything is flashed |
+| What if the device can't run native apps with graphics? | Stop and ask Sam. The fallback is the same screen compiled to WebAssembly in the device's browser |
