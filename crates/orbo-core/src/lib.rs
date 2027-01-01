@@ -6,3 +6,4 @@ pub mod demo;
 pub mod look;
 pub mod settings;
 pub mod surface;
+pub mod wire;

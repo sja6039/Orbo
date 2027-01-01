@@ -2,7 +2,7 @@
 
 What Orbo must do, what it won't, and the rules for building it without stopping to ask at every step.
 
-> **Status (2026-12-31):** agreed with Sam. **Everything is Rust from version 0.2.0**, at Sam's request. F-1 to F-6 are built and work in the demo; the Windows controls still need trying on a real PC (M1-04). F-7 isn't built. Day-to-day status lives in the [README](../README.md#status-and-known-gaps).
+> **Status (2026-12-31):** agreed with Sam. **Everything is Rust from version 0.2.0**, at Sam's request. F-1 to F-6 are built and work in the demo; the Windows controls still need trying on a real PC (M1-04). F-7's app is built but hasn't run on a device (M2-03). Day-to-day status lives in the [README](../README.md#status-and-known-gaps).
 
 ## Goal
 
@@ -82,7 +82,7 @@ Each feature has an ID that tickets in the [build plan](build-plan.md) refer to.
 | Language | Rust for the PC app, the editor and the device app |
 | PC | Windows with OpenGL 3.3 or newer. Nothing else to install |
 | Device | Spotify Car Thing |
-| Network | Orbo opens no network ports and needs no internet |
+| Network | The PC opens no network ports and needs no internet. The Car Thing listens on its USB network only |
 | Privacy | Settings stay on the PC, and nothing leaves it |
 
 ## Working on this without asking
@@ -130,6 +130,6 @@ Build with the default; Sam can change it later.
 
 | Question | Default |
 |---|---|
-| How does the Car Thing reach the PC? | Over USB. M2-01 finds out how |
-| Which software runs on the device? | None chosen. M2-01 compares the options and Sam picks before anything is flashed |
+| How does the Car Thing reach the PC? | Over USB. The PC connects to `orbo.local` on the USB network. M2-03 tests it on Windows 11 |
+| Which software runs on the device? | Proposed: Linux from yocto-superbird (see the [design](orbo-design.md)). Sam approves before anything is flashed |
 | What if the device can't run native apps with graphics? | Stop and ask Sam. The fallback is the same screen compiled to WebAssembly in the device's browser |

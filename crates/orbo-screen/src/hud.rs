@@ -3,8 +3,8 @@
 use eframe::egui::{Align2, Color32, Pos2, Rect, Shape, Stroke, StrokeKind, pos2, vec2};
 use orbo_core::controls::{Controls, Page};
 use orbo_core::settings::Settings;
+use orbo_core::wire::WallClock;
 
-use crate::WallClock;
 use crate::planet::Scene;
 use crate::text::{Canvas, Line, Weight};
 
@@ -62,6 +62,15 @@ fn song_time(seconds: u32) -> String {
 fn pair(name: &str, value: String, size: f32) -> Row {
     let line = |text: String| Line::new(text, size, Weight::Light, DIM);
     Row { value: Some(line(value)), ..Row::new(line(name.to_owned()), size * 1.45) }
+}
+
+fn no_pc() -> [Row; 2] {
+    let title = Line::new("Waiting for your PC", 46.0, Weight::Medium, INK);
+    let help = Line::new("Open Orbo on the PC this is plugged into.", 24.0, Weight::Light, SOFT);
+    [
+        Row { rows: 2, height: 104.0, ..Row::new(title, 0.0) }.then(10.0),
+        Row { rows: 3, height: 0.0, ..Row::new(help, 0.0) },
+    ]
 }
 
 fn main_text(controls: &Controls, settings: &Settings, clock: &WallClock, now: f64) -> Vec<Row> {
@@ -134,8 +143,8 @@ fn main_text(controls: &Controls, settings: &Settings, clock: &WallClock, now: f
                 .iter()
                 .enumerate()
                 .filter(|(i, _)| *i != controls.stat)
-                .map(|(_, r)| pair(r.name, r.text.clone(), small_size));
-            [big(selected.text.clone(), big_size), sub(selected.name).then(18.0)]
+                .map(|(_, r)| pair(&r.name, r.text.clone(), small_size));
+            [big(selected.text.clone(), big_size), sub(&selected.name).then(18.0)]
                 .into_iter()
                 .chain(others)
                 .collect()
@@ -277,10 +286,13 @@ pub fn draw(
     canvas: &Canvas,
     controls: &Controls,
     settings: &Settings,
-    clock: &WallClock,
+    clock: Option<&WallClock>,
     scene: &Scene,
     now: f64,
 ) {
+    let Some(clock) = clock else {
+        return draw_main_text(canvas, &no_pc(), false);
+    };
     let dashboard = settings.look.dashboard && !controls.idle;
     let [r, g, b] = settings.look.planet.rings;
     if dashboard {

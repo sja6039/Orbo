@@ -1,8 +1,8 @@
 # Orbo build plan
 
-The order of work. Each ticket is one PR; its ID goes in the PR title (`M2-02: Read the real dial`). Features (F-n) are defined in the [PRD](prd.md).
+The order of work. Each ticket is one PR; its ID goes in the PR title (`M2-02: Build the Linux image`). Features (F-n) are defined in the [PRD](prd.md).
 
-> **Status (2026-12-31):** Sam chose Rust for everything, so stage 1 is new and the Car Thing work moved to stage 2. M0-01 and M1-01 to M1-03 are done. **Next: M1-04, on Sam's PC.**
+> **Status (2027-01-01):** Sam chose Rust for everything, so stage 1 is new and the Car Thing work moved to stage 2. M0-01 and M1-01 to M1-03 are done. **Next: M1-04, on Sam's PC**, and M2-02, the Linux image.
 
 ## Stage 0: Setup
 
@@ -28,9 +28,9 @@ M1-01 to M1-03 share one PR, because none of them can be tried without the other
 
 | Ticket | Work | Done when |
 |---|---|---|
-| M2-01 | Find out what the device can run: its software options, whether a native app can use its graphics chip, how it reaches the PC over USB, and what the dial and buttons send. Nothing is flashed without Sam | A dated Decision in the design doc, with what was tested on a device |
-| M2-02 | `orbo-device`: the same screen as a native app that reads the real dial, buttons and touch | Every control in the README table works on the device, and the frame rate is recorded in the README |
-| M2-03 | The link between device and PC | Turning the real dial changes the volume on the PC |
+| M2-01 | `orbo-device` and its link to the PC: the same screen in a native app that reads the dial, buttons and touch. **Built; tested in a Linux container, not on a device** | The app shows a real PC's readings, and a command from it changes the PC |
+| M2-02 | A Linux image with Orbo in it, based on yocto-superbird, with the hostname `orbo` | One file that `flashthing-cli` can install |
+| M2-03 | (Sam approves first) Install it. Check Windows 11 finds the device, every control in the README table, and the dial's direction | The real dial changes the volume, and the frame rate (`orbo-device --fps`) is recorded in the README |
 | M2-04 | Start by itself and reconnect | Orbo comes back after restarting the device and after restarting the PC |
 | M2-05 | How-to: from a stock Car Thing to a working Orbo, and back | Sam follows it start to finish |
 

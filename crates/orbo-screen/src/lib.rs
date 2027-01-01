@@ -16,6 +16,7 @@ use orbo_core::controls::{Controls, Input};
 use orbo_core::look::{Kind, Planet, Rgb};
 use orbo_core::settings::Settings;
 use orbo_core::surface::{Maps, maps};
+use orbo_core::wire::WallClock;
 
 use planet::{Moon, PlanetPainter, Scene};
 pub use text::fonts;
@@ -23,15 +24,6 @@ pub use text::fonts;
 pub const SIZE: Vec2 = vec2(800.0, 480.0);
 const PREVIEW_WIDTH: usize = 256;
 const FULL_WIDTH: usize = 1024;
-
-/// The time on the wall, passed in so this crate never reads a clock.
-#[derive(Clone, Debug, PartialEq)]
-pub struct WallClock {
-    pub hour: u32,
-    pub minute: u32,
-    pub short_date: String,
-    pub long_date: String,
-}
 
 /// Values that glide toward their targets.
 #[derive(Clone, Copy, Debug)]
@@ -105,7 +97,7 @@ impl Screen {
         *self.waiting.lock().unwrap_or_else(|e| e.into_inner()) = Some(maps);
     }
 
-    fn scene(&self, controls: &Controls, settings: &Settings, now: f64, clock: &WallClock) -> Scene {
+    fn scene(&self, controls: &Controls, settings: &Settings, now: f64, clock: Option<&WallClock>) -> Scene {
         let planet = &settings.look.planet;
         let ring_width = 0.12 + planet.ring as f32 * 0.006;
         let on_volume = !controls.idle && controls.view(now) == orbo_core::controls::Page::Volume;
@@ -118,7 +110,7 @@ impl Screen {
                 selected,
             }
         });
-        let sun = if controls.idle {
+        let sun = if let Some(clock) = clock.filter(|_| controls.idle) {
             let hour = clock.hour as f32 + clock.minute as f32 / 60.0;
             let angle = (hour - 12.0) / 24.0 * TAU;
             Vec3::new(-angle.sin() * 5.0, 1.6, angle.cos() * 5.0)
@@ -143,8 +135,14 @@ impl Screen {
         }
     }
 
-    fn glide(&self, controls: &Controls, settings: &Settings, now: f64, seconds: f32) -> Motion {
-        let dashboard = settings.look.dashboard && !controls.idle;
+    fn glide(
+        &self,
+        controls: &Controls,
+        settings: &Settings,
+        dashboard: bool,
+        now: f64,
+        seconds: f32,
+    ) -> Motion {
         let quick = 1.0 - 0.001_f32.powf(seconds);
         let slow = quick * 0.6;
         let toward = |from: f32, to: f32, by: f32| from + (to - from) * by;
@@ -160,13 +158,14 @@ impl Screen {
     }
 
     /// Draws the screen inside `rect` and returns what was touched.
+    /// The time comes from the PC, so no clock means no PC.
     pub fn show(
         &mut self,
         ui: &mut Ui,
         rect: Rect,
         controls: &Controls,
         settings: &Settings,
-        clock: &WallClock,
+        clock: Option<&WallClock>,
         still_editing: bool,
     ) -> Option<Input> {
         let now = ui.input(|i| i.time);
@@ -175,7 +174,8 @@ impl Screen {
         let scale = rect.width() / SIZE.x;
 
         self.refresh_surface(&settings.look.planet, still_editing, ui);
-        self.motion = self.glide(controls, settings, now, seconds);
+        let dashboard = settings.look.dashboard && !controls.idle && clock.is_some();
+        self.motion = self.glide(controls, settings, dashboard, now, seconds);
         if touch.dragged() {
             self.motion.spin += touch.drag_delta().x / scale * 0.01;
         }
@@ -205,7 +205,6 @@ impl Screen {
         let place = |p: Pos2| pos2((p.x - rect.min.x) / scale, (p.y - rect.min.y) / scale);
         if touch.clicked() {
             let tile = touch.interact_pointer_pos().and_then(|p| hud::tile_at(place(p)));
-            let dashboard = settings.look.dashboard && !controls.idle;
             return Some(tile.filter(|_| dashboard).map_or(Input::Wake, Input::Tile));
         }
         touch.drag_started().then_some(Input::Wake)

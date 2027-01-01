@@ -50,8 +50,8 @@ impl<C: Fn() -> f64> Backend for Demo<C> {
         let now = self.checked_at;
         let wave =
             |middle: f64, swing: f64, seconds: f64| (middle + swing * (now / seconds).sin()).round() as u8;
-        let reading = |name, percent, unit, is_temperature| Reading {
-            name,
+        let reading = |name: &str, percent, unit, is_temperature| Reading {
+            name: name.to_owned(),
             text: format!("{percent}{unit}"),
             percent,
             is_temperature,

@@ -31,6 +31,7 @@ pub enum Input {
     Press,
     Button(usize),
     Tile(Page),
+    Mute,
     Back,
     Wake,
     Rest,
@@ -151,6 +152,7 @@ impl Controls {
             },
             Input::Tile(page) if !self.idle && page == self.view(now) => awake.press(settings, now),
             Input::Tile(page) => (awake.open(page), vec![]),
+            Input::Mute => awake.act(Action::Mute, now),
         }
     }
 
